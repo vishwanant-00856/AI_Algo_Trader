@@ -1,0 +1,828 @@
+<!doctype html>
+<!--
+  THE TERMINAL — Design System (single-file showcase)
+
+  Self-contained HTML with the full design system: tokens, typography,
+  components, and layouts as used in the live NiceGUI app. Paste this whole
+  file into Claude.ai (Artifacts) to iterate on the look without dragging
+  any Python in.
+
+  Two themes are baked in. Click the toggle in the top-right corner to flip.
+
+  Structure:
+    1. Color tokens             (THEME_DARK / THEME_LIGHT as CSS variables)
+    2. Typography               (Inter + JetBrains Mono)
+    3. Base components          (.t-card, .kpi, .brand-bar, etc.)
+    4. Setup-panel components   (.setup-card, .slim-slider, .kpi-strip)
+    5. Confidence + diagnostics (.confidence-gate, regime cards, etc.)
+    6. Component showcase       (one of each, both themes)
+
+  All values are real — same hex codes, same spacings, same font sizes
+  as the production app. Mutate freely.
+-->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Terminal · Design System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1 · COLOR TOKENS — two themes, one set of variables
+       ===================================================================== */
+    :root[data-theme="dark"] {
+      --bg-base: #0a0e1a;
+      --bg-card: #131829;
+      --bg-card-2: #1a2036;
+      --border: #232a47;
+      --border-soft: #1e2540;
+      --text: #f3f5fc;
+      --text-strong: #ffffff;
+      --text-dim: #94a3b8;
+      --text-mute: #64748b;
+      --primary: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    :root[data-theme="light"] {
+      --bg-base: #f3f5fa;
+      --bg-card: #ffffff;
+      --bg-card-2: #e9edf5;
+      --border: #bcc4d4;
+      --border-soft: #d6dce8;
+      --text: #0b1220;
+      --text-strong: #000000;
+      --text-dim: #334155;
+      --text-mute: #475569;
+      --primary: #4338ca;
+      --green: #15803d;
+      --red: #b91c1c;
+      --amber: #b45309;
+    }
+
+    /* =====================================================================
+       2 · TYPOGRAPHY + BASE
+       ===================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg-base);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    h1, h2, h3 { color: var(--text-strong); letter-spacing: -0.3px; }
+    code, pre, .mono { font-family: "JetBrains Mono", monospace; }
+    a { color: var(--primary); }
+
+    /* Page shell — used for the showcase below */
+    .page {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 24px 28px 80px;
+    }
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+    .row   { display: flex; gap: 12px; }
+    .row.no-wrap { flex-wrap: nowrap; }
+    .grow  { flex: 1; min-width: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Theme toggle (top-right of page) */
+    .theme-toggle {
+      position: fixed; top: 16px; right: 24px; z-index: 100;
+      background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text); padding: 6px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.4px;
+      text-transform: uppercase; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15,23,42,0.10);
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .theme-toggle:hover { transform: scale(1.04); }
+
+    /* =====================================================================
+       3 · BASE COMPONENTS (lifted from BASE_CSS)
+       ===================================================================== */
+
+    /* ---- Cards ---- */
+    .t-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 14px 16px;
+      width: 100%;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04),
+                  0 2px 6px rgba(15,23,42,0.04);
+    }
+
+    /* ---- Section header inside cards ---- */
+    .t-section-h {
+      font-size: 0.66rem; font-weight: 700; letter-spacing: 1.2px;
+      text-transform: uppercase; color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    /* ---- Generic key/value row ---- */
+    .t-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(99,102,241,0.06);
+      font-size: 0.82rem;
+    }
+    .t-row:last-child { border-bottom: none; }
+    .t-row .k { color: var(--text-mute); }
+    .t-row .v { color: var(--text-strong); font-weight: 600;
+                font-family: "JetBrains Mono", monospace; }
+    .t-row .v.green { color: var(--green); }
+    .t-row .v.red   { color: var(--red); }
+    .t-row .v.amber { color: var(--amber); }
+
+    /* ---- KPI tile (used in Backtest results grid) ---- */
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04),
+                  0 2px 6px rgba(15,23,42,0.04);
+    }
+    .kpi-label {
+      font-size: 0.66rem; color: var(--text-dim);
+      letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 1.55rem; font-weight: 700; color: var(--text-strong);
+      line-height: 1.05; font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px; margin-top: 4px;
+    }
+    .kpi-value.pos { color: var(--green); }
+    .kpi-value.neg { color: var(--red); }
+    .kpi-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 600; margin-top: 6px;
+    }
+    .kpi-pill.pos { background: rgba(34,197,94,0.15); color: var(--green); }
+    .kpi-pill.neg { background: rgba(239,68,68,0.15); color: var(--red); }
+    .kpi-pill.neu { background: rgba(99,102,241,0.15); color: var(--primary); }
+
+    /* ---- Brand bar (THE TERMINAL header strip) ---- */
+    .brand-bar {
+      background: var(--bg-card); border: 1px solid var(--border-soft);
+      border-radius: 10px; padding: 10px 22px;
+      display: flex; align-items: center; gap: 24px;
+      font-family: "JetBrains Mono", monospace;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04),
+                  0 2px 6px rgba(15,23,42,0.04);
+    }
+    .brand-title {
+      font-weight: 800; letter-spacing: 3px;
+      color: var(--text-strong); font-size: 0.95rem;
+    }
+    .brand-stat-label {
+      color: var(--text-mute); font-size: 0.62rem;
+      letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600;
+    }
+    .brand-stat-value {
+      color: var(--text-strong); font-weight: 700; font-size: 0.84rem;
+    }
+    .brand-stat-value.green { color: var(--green); }
+    .brand-stat-value.amber { color: var(--amber); }
+
+    /* ---- Buttons ---- */
+    .btn {
+      font-family: inherit; font-size: 0.86rem; font-weight: 600;
+      padding: 8px 16px; border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer; transition: all .12s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      color: white; border-color: transparent;
+      box-shadow: 0 2px 6px rgba(99,102,241,0.30);
+    }
+    .btn-primary:hover { transform: translateY(-1px);
+                          box-shadow: 0 4px 12px rgba(99,102,241,0.40); }
+    .btn-primary.lg { padding: 12px 20px; font-size: 0.94rem; }
+    .btn-outline {
+      background: transparent; color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-outline:hover { background: rgba(99,102,241,0.10); }
+    .btn-flat { background: transparent; color: var(--text-dim); border: none; }
+    .btn-flat:hover { background: var(--bg-card-2); color: var(--text-strong); }
+
+    /* =====================================================================
+       4 · SETUP PANEL (current redesigned layout)
+       ===================================================================== */
+
+    .setup-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03),
+                  0 1px 4px rgba(15,23,42,0.03);
+      transition: border-color .15s ease;
+    }
+    .setup-card:focus-within { border-color: rgba(99,102,241,0.28); }
+
+    .setup-section-h {
+      display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px;
+    }
+    .setup-section-title {
+      font-size: 0.96rem; font-weight: 700;
+      color: var(--text-strong); letter-spacing: -0.2px;
+    }
+    .setup-section-title .num {
+      color: var(--text-mute); font-weight: 500; margin-right: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .setup-section-hint {
+      font-size: 0.7rem; color: var(--text-mute);
+      margin-left: auto; font-weight: 500;
+    }
+    .setup-subhead {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 1.0px;
+      text-transform: uppercase; color: var(--text-mute);
+      margin: 10px 0 6px 0;
+    }
+    .setup-subhead:first-child { margin-top: 0; }
+
+    /* ---- Sticky right panel container ---- */
+    .setup-sticky {
+      position: sticky; top: 12px; align-self: flex-start;
+    }
+
+    /* ---- KPI strip in sticky panel ---- */
+    .kpi-strip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 14px; width: 100%;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03),
+                  0 1px 4px rgba(15,23,42,0.03);
+    }
+    .kpi-strip-h {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 1.0px;
+      text-transform: uppercase; color: var(--text-mute);
+      margin-bottom: 8px;
+    }
+    .kpi-strip-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .kpi-strip-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .kpi-strip-row .lbl { color: var(--text-dim); font-size: 0.78rem; }
+    .kpi-strip-row .val {
+      color: var(--text-strong); font-weight: 700; font-size: 0.96rem;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.2px;
+    }
+    .kpi-strip-row.hero { padding: 8px 0 10px; }
+    .kpi-strip-row.hero .val {
+      font-size: 1.3rem; color: var(--green); letter-spacing: -0.5px;
+    }
+    .kpi-strip-row.hero .lbl {
+      font-size: 0.74rem; font-weight: 600; color: var(--text);
+    }
+
+    /* ---- Slim slider ---- */
+    .slim-row { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+    .slim-row:first-child { margin-top: 2px; }
+    .slim-row-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+    }
+    .slim-row-label { font-size: 0.78rem; color: var(--text-dim); font-weight: 500; }
+    .slim-row-value {
+      font-size: 0.86rem; color: var(--primary); font-weight: 700;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.2px;
+    }
+    .slim-track {
+      height: 3px; background: var(--bg-card-2); border-radius: 999px;
+      position: relative; cursor: pointer;
+    }
+    .slim-fill {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, var(--primary), #8b5cf6);
+      border-radius: 999px;
+    }
+    .slim-thumb {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 4px rgba(99,102,241,0.18);
+    }
+
+    /* ---- Cost rows in sticky panel ---- */
+    .cost-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 4px 0; font-size: 0.82rem;
+    }
+    .cost-row .k { color: var(--text-mute); }
+    .cost-row .v { color: var(--text); font-variant-numeric: tabular-nums; }
+    .cost-row.total {
+      border-top: 1px dashed var(--border-soft);
+      margin-top: 6px; padding-top: 8px; font-size: 0.92rem;
+    }
+    .cost-row.total .k { color: var(--text); font-weight: 700; }
+    .cost-row.total .v { color: var(--amber); font-weight: 800; letter-spacing: -0.3px; }
+
+    /* Mock input — looks like Quasar dense input */
+    .input {
+      background: var(--bg-card-2);
+      border: 1px solid transparent;
+      border-bottom: 1px solid var(--border);
+      border-radius: 6px 6px 0 0;
+      padding: 14px 12px 6px;
+      width: 100%;
+      color: var(--text);
+      font-family: inherit; font-size: 0.92rem;
+      position: relative;
+    }
+    .input:focus { outline: none; border-bottom-color: var(--primary); }
+    .input-wrap { position: relative; }
+    .input-label {
+      position: absolute; top: 4px; left: 12px;
+      font-size: 0.72rem; color: var(--text-mute);
+      font-weight: 500; pointer-events: none;
+    }
+
+    /* =====================================================================
+       5 · CONFIDENCE GATE + DIAGNOSTIC CARDS
+       ===================================================================== */
+
+    .confidence-bar {
+      background: var(--bg-card); border: 1px solid var(--border-soft);
+      border-left: 4px solid var(--green);
+      border-radius: 10px; padding: 12px 16px;
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04),
+                  0 2px 6px rgba(15,23,42,0.04);
+    }
+    .confidence-score-num {
+      font-size: 1.6rem; font-weight: 800; color: var(--green);
+      font-variant-numeric: tabular-nums; letter-spacing: -0.5px;
+    }
+    .confidence-score-num .denom {
+      font-size: 0.85rem; color: var(--text-mute); font-weight: 500;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.pass { background: var(--green); }
+    .dot.fail { background: var(--red); }
+
+    /* Drawdown verdict card */
+    .verdict-card {
+      background: var(--bg-card);
+      border-left: 3px solid var(--primary);
+      border-radius: 6px; padding: 10px 14px;
+    }
+    .verdict-card .lbl {
+      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.6px;
+      color: var(--text-mute); text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .verdict-card .root {
+      font-size: 0.92rem; font-weight: 700; color: var(--text-strong);
+      margin-bottom: 6px;
+    }
+    .verdict-card .body {
+      font-size: 0.86rem; color: var(--text); line-height: 1.55;
+    }
+
+    /* Filter card (suggested filter rule) */
+    .filter-card {
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      margin-top: 8px;
+    }
+    .filter-name {
+      font-weight: 700; font-size: 0.88rem; color: var(--text-strong);
+    }
+    .filter-rule {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem; color: var(--primary);
+      background: var(--bg-card-2);
+      padding: 2px 6px; border-radius: 4px;
+      display: inline-block; margin-top: 2px;
+    }
+
+    /* =====================================================================
+       6 · SHOWCASE PAGE
+       ===================================================================== */
+
+    .showcase-h2 {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 1.4px;
+      text-transform: uppercase; color: var(--text-mute);
+      margin: 36px 0 12px 0;
+    }
+    .showcase-h1 {
+      font-size: 1.8rem; font-weight: 800; letter-spacing: -0.6px;
+      color: var(--text-strong); margin: 0 0 4px 0;
+    }
+    .showcase-sub {
+      color: var(--text-dim); font-size: 0.95rem; margin-bottom: 24px;
+    }
+    .swatch {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 10px; border-radius: 8px;
+      background: var(--bg-card-2);
+    }
+    .swatch-color {
+      height: 48px; border-radius: 6px;
+      border: 1px solid var(--border-soft);
+    }
+    .swatch-name {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem; color: var(--text-strong); font-weight: 600;
+    }
+    .swatch-hex {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.66rem; color: var(--text-mute);
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" onclick="toggleTheme()">▢ <span id="theme-name">DARK</span></button>
+
+  <div class="page">
+
+    <h1 class="showcase-h1">▶ The Terminal · Design System</h1>
+    <p class="showcase-sub">
+      Single-file design surface. All tokens, typography, and components used by the live NiceGUI app —
+      both themes baked in. Toggle in the top-right.
+    </p>
+
+    <!-- ============ COLOR SWATCHES ============ -->
+    <div class="showcase-h2">Color tokens</div>
+    <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;">
+      <div class="swatch"><div class="swatch-color" style="background: var(--bg-base);"></div>
+        <span class="swatch-name">--bg-base</span><span class="swatch-hex">page background</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--bg-card);"></div>
+        <span class="swatch-name">--bg-card</span><span class="swatch-hex">card surface</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--bg-card-2);"></div>
+        <span class="swatch-name">--bg-card-2</span><span class="swatch-hex">tinted surface</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--primary);"></div>
+        <span class="swatch-name">--primary</span><span class="swatch-hex">indigo accent</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--green);"></div>
+        <span class="swatch-name">--green</span><span class="swatch-hex">positive / pass</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--red);"></div>
+        <span class="swatch-name">--red</span><span class="swatch-hex">loss / fail</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--amber);"></div>
+        <span class="swatch-name">--amber</span><span class="swatch-hex">warn / cost</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--text);"></div>
+        <span class="swatch-name">--text</span><span class="swatch-hex">body text</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--text-dim);"></div>
+        <span class="swatch-name">--text-dim</span><span class="swatch-hex">labels</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--text-mute);"></div>
+        <span class="swatch-name">--text-mute</span><span class="swatch-hex">hints</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--border);"></div>
+        <span class="swatch-name">--border</span><span class="swatch-hex">card edges</span></div>
+      <div class="swatch"><div class="swatch-color" style="background: var(--border-soft);"></div>
+        <span class="swatch-name">--border-soft</span><span class="swatch-hex">internal rules</span></div>
+    </div>
+
+    <!-- ============ BRAND BAR ============ -->
+    <div class="showcase-h2">Brand bar</div>
+    <div class="brand-bar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="color: var(--amber); font-weight: 800; font-size: 1.1rem;">▶</span>
+        <span class="brand-title">THE TERMINAL</span>
+        <span style="font-size: 0.62rem; color: var(--amber); padding: 2px 6px;
+              border: 1px solid rgba(245,158,11,0.40); border-radius: 4px;
+              background: rgba(245,158,11,0.10);">v1.0</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex:1;">
+        <span class="brand-stat-label">SESSION</span>
+        <span class="brand-stat-value mono">9:42:18 PM</span>
+        <span style="color: var(--text-mute); font-size: 0.78rem;
+              font-family: 'JetBrains Mono', monospace;">14-04-2026</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="brand-stat-label">MARKET</span>
+        <span class="brand-stat-value amber">TUESDAY</span>
+        <span style="color: var(--text-mute); font-size: 0.72rem;">CLOSED</span>
+      </div>
+    </div>
+
+    <!-- ============ KPI GRID ============ -->
+    <div class="showcase-h2">KPI grid (Backtest results header)</div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+      <div class="kpi">
+        <div class="kpi-label">Net P&L</div>
+        <div class="kpi-value pos">Rs.84,231</div>
+        <span class="kpi-pill pos">+18.42% · CAGR +28.4%</span>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Win Rate</div>
+        <div class="kpi-value">58.3%</div>
+        <span class="kpi-pill pos">70W / 50L</span>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Sharpe / Sortino</div>
+        <div class="kpi-value pos">1.42 / 1.85</div>
+        <span class="kpi-pill neu">PF 1.85</span>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Max Drawdown</div>
+        <div class="kpi-value neg">Rs.-8,500</div>
+        <span class="kpi-pill neg">8.5% of capital</span>
+      </div>
+    </div>
+
+    <!-- ============ CONFIDENCE GATE ============ -->
+    <div class="showcase-h2">Confidence gate badge</div>
+    <div class="confidence-bar">
+      <div style="display: flex; align-items: baseline; gap: 8px;">
+        <span style="font-size: 0.7rem; font-weight: 700; letter-spacing: 1px;
+              text-transform: uppercase; color: var(--text-mute);">Confidence</span>
+        <span class="confidence-score-num">89<span class="denom">/100</span></span>
+        <span class="kpi-pill pos">GATE OPEN</span>
+      </div>
+      <div style="flex: 1; min-width: 200px; font-size: 0.84rem;">
+        READY — strategy passes all major checks
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+                  margin-top: 4px; flex-basis: 100%; font-size: 0.78rem; color: var(--text-dim);">
+        <span><span class="dot pass"></span> Sharpe ratio</span>
+        <span><span class="dot pass"></span> Max drawdown</span>
+        <span><span class="dot pass"></span> Profit factor</span>
+        <span><span class="dot pass"></span> Win rate</span>
+        <span><span class="dot pass"></span> Sample size</span>
+      </div>
+    </div>
+
+    <!-- ============ SETUP PANEL — 2-COL LAYOUT ============ -->
+    <div class="showcase-h2">Setup tab — 2-column layout (configs left, sticky preview right)</div>
+    <div class="row no-wrap" style="gap: 14px; align-items: flex-start;">
+
+      <!-- LEFT 70% -->
+      <div class="stack grow" style="flex: 7; gap: 12px;">
+
+        <!-- 1 · Asset -->
+        <div class="setup-card">
+          <div class="setup-section-h">
+            <span class="setup-section-title"><span class="num">1</span>Asset</span>
+            <span class="setup-section-hint">Instrument · exchange · time window</span>
+          </div>
+          <div class="input-wrap">
+            <span class="input-label">Quick preset</span>
+            <input class="input" value="Index Options · NIFTY (NSE)" />
+          </div>
+          <div class="setup-subhead">Instrument type</div>
+          <div style="display:flex; gap: 18px; font-size: 0.92rem;">
+            <label><input type="radio" name="t" checked /> Options (BS)</label>
+            <label><input type="radio" name="t" /> Equity Cash</label>
+          </div>
+          <div class="row" style="gap: 8px; margin-top: 8px;">
+            <div class="input-wrap grow">
+              <span class="input-label">Symbol</span>
+              <input class="input" value="NIFTY" />
+            </div>
+            <div class="input-wrap grow">
+              <span class="input-label">Exchange</span>
+              <input class="input" value="NSE" />
+            </div>
+          </div>
+          <div class="row" style="gap: 8px; margin-top: 8px;">
+            <div class="input-wrap grow">
+              <span class="input-label">From</span>
+              <input class="input" value="04-03-2026" />
+            </div>
+            <div class="input-wrap grow">
+              <span class="input-label">To</span>
+              <input class="input" value="03-05-2026" />
+            </div>
+            <div class="input-wrap" style="min-width:120px;">
+              <span class="input-label">Bar (m)</span>
+              <input class="input" value="5" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 · Strategy -->
+        <div class="setup-card">
+          <div class="setup-section-h">
+            <span class="setup-section-title"><span class="num">2</span>Strategy</span>
+            <span class="setup-section-hint">Pick one or more · params apply to all</span>
+          </div>
+          <div class="input-wrap">
+            <span class="input-label">Strategies</span>
+            <input class="input" value="ema_cross ×" />
+          </div>
+          <div class="setup-subhead">Parameters</div>
+          <div class="grid-2">
+            <div class="input-wrap"><span class="input-label">EMA fast</span><input class="input" value="9" /></div>
+            <div class="input-wrap"><span class="input-label">EMA slow</span><input class="input" value="21" /></div>
+            <div class="input-wrap"><span class="input-label">RSI period</span><input class="input" value="14" /></div>
+            <div class="input-wrap"><span class="input-label">ADX min</span><input class="input" value="0" /></div>
+          </div>
+        </div>
+
+        <!-- 3 · Risk & Sizing -->
+        <div class="setup-card">
+          <div class="setup-section-h">
+            <span class="setup-section-title"><span class="num">3</span>Risk &amp; Sizing</span>
+            <span class="setup-section-hint">Capital · sizing · discipline</span>
+          </div>
+
+          <div class="setup-subhead">Capital &amp; trade setup</div>
+          <div class="grid-2">
+            <div class="input-wrap"><span class="input-label">Capital (Rs.)</span><input class="input" value="100000" /></div>
+            <div class="input-wrap"><span class="input-label">Daily loss cap</span><input class="input" value="5000" /></div>
+            <div class="input-wrap"><span class="input-label">Lot size</span><input class="input" value="75" /></div>
+            <div class="input-wrap"><span class="input-label">Strike step</span><input class="input" value="50" /></div>
+          </div>
+
+          <div class="setup-subhead">Risk controls</div>
+
+          <div class="slim-row">
+            <div class="slim-row-head">
+              <span class="slim-row-label">Premium / Stock SL</span>
+              <span class="slim-row-value">30%</span>
+            </div>
+            <div class="slim-track">
+              <div class="slim-fill" style="width: 33%;"></div>
+              <div class="slim-thumb" style="left: 33%;"></div>
+            </div>
+          </div>
+
+          <div class="slim-row">
+            <div class="slim-row-head">
+              <span class="slim-row-label">Risk per trade</span>
+              <span class="slim-row-value">1.00%</span>
+            </div>
+            <div class="slim-track">
+              <div class="slim-fill" style="width: 18%;"></div>
+              <div class="slim-thumb" style="left: 18%;"></div>
+            </div>
+          </div>
+
+          <div class="slim-row">
+            <div class="slim-row-head">
+              <span class="slim-row-label">Max position size of capital</span>
+              <span class="slim-row-value">25%</span>
+            </div>
+            <div class="slim-track">
+              <div class="slim-fill" style="width: 25%;"></div>
+              <div class="slim-thumb" style="left: 25%;"></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border-soft);
+                      border-radius: 6px; color: var(--text-dim); font-size: 0.84rem;">
+            ▶ Discipline guards · 0 = off
+          </div>
+          <div style="margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border-soft);
+                      border-radius: 6px; color: var(--text-dim); font-size: 0.84rem;">
+            ▶ Costs &amp; pricing assumptions
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT 30% — STICKY PREVIEW -->
+      <div class="stack" style="flex: 3; gap: 10px; min-width: 300px; max-width: 460px;">
+
+        <div class="kpi-strip">
+          <div class="kpi-strip-h">Live preview</div>
+          <div class="kpi-strip-row hero">
+            <span class="lbl">Notional cap</span>
+            <span class="val">Rs.25,000</span>
+          </div>
+          <div class="kpi-strip-row">
+            <span class="lbl">Risk budget</span>
+            <span class="val">Rs.1,000</span>
+          </div>
+          <div class="kpi-strip-row">
+            <span class="lbl">Lot value @ ATM 50</span>
+            <span class="val">Rs.3,750</span>
+          </div>
+        </div>
+
+        <div class="setup-card">
+          <div style="display: flex; justify-content: space-between; align-items: center;
+                       font-size: 0.86rem; color: var(--text); font-weight: 600;">
+            <span>📃 Costs · Rs.29 per round-trip (NSE)</span>
+            <span style="color: var(--text-mute);">▼</span>
+          </div>
+          <div style="margin-top: 8px;">
+            <div class="cost-row"><span class="k">Brokerage</span><span class="v">Rs.9.45</span></div>
+            <div class="cost-row"><span class="k">STT/CTT</span><span class="v">Rs.6.19</span></div>
+            <div class="cost-row"><span class="k">Stamp Duty</span><span class="v">Rs.0.27</span></div>
+            <div class="cost-row"><span class="k">Exchange</span><span class="v">Rs.9.36</span></div>
+            <div class="cost-row"><span class="k">SEBI Fee</span><span class="v">Rs.0.02</span></div>
+            <div class="cost-row"><span class="k">GST</span><span class="v">Rs.3.39</span></div>
+            <div class="cost-row total"><span class="k">Round-trip total</span><span class="v">Rs.28.67</span></div>
+            <div class="cost-row"><span class="k">Breakeven move</span><span class="v">0.30% per leg</span></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary lg" style="width: 100%;">▶  RUN BACKTEST</button>
+      </div>
+    </div>
+
+    <!-- ============ DRAWDOWN VERDICT CARD ============ -->
+    <div class="showcase-h2">Drawdown Detective verdict + suggested filter</div>
+    <div class="t-card">
+      <div class="t-section-h">🔍 Drawdown Detective</div>
+      <div style="border: 1px solid var(--border-soft); border-radius: 8px;
+                   padding: 12px 14px; margin-bottom: 10px; background: var(--bg-card-2);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+          <div>
+            <div style="font-size: 0.95rem; font-weight: 700;">
+              <span style="color: var(--red);">▼ 18.42%</span>
+              <span style="color: var(--text-mute); font-size: 0.78rem; font-weight: 500; margin-left: 8px;">(Rs 18,420)</span>
+            </div>
+            <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;">
+              <b>12 Mar 2026</b> → <b>19 Mar 2026</b> · recovered 26 Mar 2026 ·
+              <span style="color: var(--text-mute);">168 bars</span>
+            </div>
+          </div>
+          <button class="btn btn-primary">🧠 Diagnose</button>
+        </div>
+
+        <div class="verdict-card" style="margin-top: 12px;">
+          <div class="lbl">Root cause</div>
+          <div class="root">overcommitting in choppy regime</div>
+          <div class="body">
+            Five consecutive CE entries fired during a sideways consolidation where each EMA crossover
+            was a false signal. The strategy bought each retest into the slope-decay phase.
+          </div>
+        </div>
+
+        <div class="filter-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+            <div style="flex: 1;">
+              <div class="filter-name">Skip chop with low ADX</div>
+              <code class="filter-rule">adx > 22</code>
+              <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 5px; line-height: 1.45;">
+                Filters out crossovers when trend strength is weak — chop kills EMA strategies more than any other regime.
+              </div>
+              <div style="font-size: 0.72rem; color: var(--amber); margin-top: 3px;">
+                est. avoids ~60% of losses
+              </div>
+            </div>
+            <button class="btn btn-outline">🧪 Test</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TYPOGRAPHY HIERARCHY ============ -->
+    <div class="showcase-h2">Typography hierarchy</div>
+    <div class="t-card" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div>
+        <div style="font-size: 1.55rem; font-weight: 700; color: var(--text-strong); letter-spacing: -0.5px;">Hero KPI · Rs.84,231</div>
+        <div style="font-size: 0.66rem; color: var(--text-mute); letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; margin-top: 4px;">KPI label · 0.66rem uppercase</div>
+        <div style="font-size: 0.96rem; font-weight: 700; color: var(--text-strong); margin-top: 14px;">Section title · 0.96rem bold</div>
+        <div style="font-size: 0.84rem; color: var(--text); margin-top: 6px;">Body text · 0.84rem</div>
+        <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 6px;">Label / dim text · 0.78rem</div>
+        <div style="font-size: 0.7rem; color: var(--text-mute); margin-top: 6px;">Hint / mute · 0.7rem</div>
+      </div>
+      <div style="font-family: 'JetBrains Mono', monospace;">
+        <div style="font-size: 0.86rem; color: var(--primary); font-weight: 700;">slim-row-value · 0.86rem mono</div>
+        <div style="font-size: 0.82rem; color: var(--text); font-weight: 600;">.t-row .v · tabular numerics</div>
+        <div style="font-size: 0.62rem; color: var(--text-mute); letter-spacing: 1.0px; text-transform: uppercase; font-weight: 700; margin-top: 14px;">setup-subhead · 0.62rem 1.0px uppercase</div>
+        <div style="font-size: 0.66rem; color: var(--text-mute); letter-spacing: 1.2px; text-transform: uppercase; font-weight: 700; margin-top: 6px;">t-section-h · 0.66rem 1.2px uppercase</div>
+      </div>
+    </div>
+
+    <!-- ============ BUTTONS ============ -->
+    <div class="showcase-h2">Buttons</div>
+    <div class="row" style="gap: 12px; flex-wrap: wrap;">
+      <button class="btn btn-primary">Primary · Run backtest</button>
+      <button class="btn btn-primary lg">Primary large</button>
+      <button class="btn btn-outline">Outline · Test filter</button>
+      <button class="btn btn-flat">Flat · Reset chat</button>
+    </div>
+
+    <!-- ============ SPACING NOTES ============ -->
+    <div class="showcase-h2">Spacing rules</div>
+    <div class="t-card" style="font-size: 0.86rem; line-height: 1.7;">
+      <div><b>Card padding</b>: 14px top/bottom, 16px sides (compact cards) · 22px / 24px (legacy t-card)</div>
+      <div><b>Card border-radius</b>: 10px</div>
+      <div><b>Stack gap (section list)</b>: 12px between cards</div>
+      <div><b>Row gap (input row)</b>: 8px between adjacent inputs</div>
+      <div><b>Grid-2 gap (param grid)</b>: 8px</div>
+      <div><b>Section header bottom margin</b>: 12px (no border below — title speaks for itself)</div>
+      <div><b>Subhead margins</b>: 10px above, 6px below</div>
+      <div><b>Slim slider top margin</b>: 8px between sliders, 2px gap label↔track</div>
+      <div><b>Sticky panel min-width</b>: 300px · max-width: 460px</div>
+    </div>
+
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const cur = html.getAttribute("data-theme");
+      const next = cur === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      document.getElementById("theme-name").textContent = next.toUpperCase();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "The Terminal",
+    "slug": "the-terminal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#0a0e1a"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.theterminal.app"
+    },
+    "android": {
+      "package": "com.theterminal.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0e1a"
+      }
+    },
+    "extra": {
+      "API_BASE_URL": "http://192.168.0.108:8000",
+      "API_TOKEN": ""
+    }
+  }
+}

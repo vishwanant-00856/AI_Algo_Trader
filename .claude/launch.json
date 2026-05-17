@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Terminal Dashboard (NiceGUI)",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["terminal.py"],
+      "port": 8899
+    },
+    {
+      "name": "FastAPI Backend",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["api.py"],
+      "port": 8000
+    },
+    {
+      "name": "Streamlit Dashboard (legacy)",
+      "runtimeExecutable": "streamlit",
+      "runtimeArgs": ["run", "app.py", "--server.port", "8501"],
+      "port": 8501
+    },
+    {
+      "name": "Mobile (Expo)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "mobile", "start"],
+      "port": 8081
+    }
+  ]
+}

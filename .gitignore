@@ -1,0 +1,69 @@
+# ── Secrets — must never go to GitHub ──────────────────────────────────────
+.env
+.env.local
+*.pem
+*.key
+*.secret
+
+# ── Python build / cache ───────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# ── Virtual environments ───────────────────────────────────────────────────
+.venv/
+venv/
+env/
+
+# ── Editor / OS junk ───────────────────────────────────────────────────────
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+
+# ── Claude Code per-user session config (allow-list / scratch) ─────────────
+# Keep .claude/launch.json (dev-server presets, useful) but exclude the
+# user-specific permission/preference cache.
+.claude/settings.local.json
+.claude/projects/
+.claude/sessions/
+
+# ── Local logs + cached market data ────────────────────────────────────────
+logs/*.log
+logs/*.csv
+data_cache/*.csv
+data_cache/*.parquet
+data_cache/*.json
+data_cache/live_state.json
+data_cache/notify_log.json
+state/kill_switch.flag
+_boot.log
+_expo.log
+_page.html
+
+# ── Vendored Kronos checkpoint repo (~MBs of finetune CSVs, not our code) ──
+# Users clone it themselves via the repo's instructions; the model weights
+# come from HuggingFace at first load.
+Kronos/
+
+# ── Mobile (Expo / Node) ───────────────────────────────────────────────────
+mobile/node_modules/
+mobile-v2/node_modules/
+mobile/.expo/
+mobile-v2/.expo/
+mobile/dist/
+mobile-v2/dist/
+*.log
+mobile-v2/_expo.log
+
+# ── Plotly / NiceGUI runtime files ─────────────────────────────────────────
+.nicegui/
+
+# ── Compiled / temporary artifacts ─────────────────────────────────────────
+*.bak
+*~
