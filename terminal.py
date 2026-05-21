@@ -1800,7 +1800,8 @@ def _decode_otpauth_qr(image_bytes: bytes) -> tuple[str | None, str | None]:
 
 
 def apply_broker_creds_live(api_key: str | None, totp_secret: str | None,
-                              access_token: str | None) -> None:
+                              access_token: str | None,
+                              api_secret: str | None = None) -> None:
     """Mirror new broker creds into the frozen Config + drop the auth cache.
 
     cfg is a frozen dataclass loaded once at import — without bypassing the
@@ -1809,6 +1810,10 @@ def apply_broker_creds_live(api_key: str | None, totp_secret: str | None,
     drops the cached GrowwAPI client so the next get_client() re-authenticates
     against the new values. Only called from save-broker handlers right after
     we've already written the same values to .env (so restart still works).
+
+    api_secret kept as a kwarg (with default None) so older callers that only
+    pass the first three keep working. Pass an empty string to explicitly
+    clear it; pass None to leave the existing value alone.
     """
     if api_key is not None:
         object.__setattr__(cfg, "api_key", api_key)
@@ -1816,6 +1821,8 @@ def apply_broker_creds_live(api_key: str | None, totp_secret: str | None,
         object.__setattr__(cfg, "totp_secret", totp_secret)
     if access_token is not None:
         object.__setattr__(cfg, "access_token", access_token)
+    if api_secret is not None:
+        object.__setattr__(cfg, "api_secret", api_secret)
     reset_client()   # drops _cached_client so next get_client() re-auths
 
 
@@ -2845,19 +2852,34 @@ def render_account_panel():
                                         label="Timeframe (min)"
                                         ).props("dense").classes("flex-1")
 
-                # ─── Advanced: one-time access token (fallback) ───
-                with ui.expansion("Advanced: one-time access token (fallback)",
+                # ─── Advanced: API Secret or one-time access token (fallbacks) ───
+                with ui.expansion("Advanced: fallback credentials "
+                                      "(API Secret or one-time access token)",
                                       icon="warning_amber").classes("w-full"):
                     ui.label(
-                        "Only use this if Groww's TOTP isn't available to you. "
-                        "These tokens expire every ~24 hours and you'll have to "
-                        "re-paste daily."
+                        "Use these only if Groww's TOTP isn't available to you. "
+                        "Both require periodic manual re-approval (API Secret "
+                        "typically needs a daily web approval; access tokens "
+                        "expire every ~24 hours)."
                     ).classes("text-xs").style(
                         "color: var(--amber); margin-bottom: 6px; line-height: 1.5;"
                     )
-                    ui.label(f"Current: {mask_secret(cfg.access_token)}"
+
+                    # — API Secret (Flow A, requires daily web approval) —
+                    ui.label(f"Current API Secret: {mask_secret(cfg.api_secret)}"
                               ).classes("text-xs").style(
-                        "font-family: 'JetBrains Mono', monospace; color: var(--text-dim);"
+                        "font-family: 'JetBrains Mono', monospace; "
+                        "color: var(--text-dim); margin-top: 4px;"
+                    )
+                    secret_in = ui.input("API Secret", password=True,
+                                           placeholder="paste your Groww API secret"
+                                           ).props("dense").classes("w-full")
+
+                    # — One-time access token (Flow 1, expires daily) —
+                    ui.label(f"Current Access Token: {mask_secret(cfg.access_token)}"
+                              ).classes("text-xs").style(
+                        "font-family: 'JetBrains Mono', monospace; "
+                        "color: var(--text-dim); margin-top: 8px;"
                     )
                     token_in = ui.input("New access token", password=True,
                                           placeholder="paste fresh access token"
@@ -2868,6 +2890,7 @@ def render_account_panel():
                     api_v = (apikey_in.value or "").strip()
                     totp_v = (totp_in.value or "").strip()
                     token_v = (token_in.value or "").strip()
+                    secret_v = (secret_in.value or "").strip()
 
                     if totp_v and not _looks_like_base32(totp_v):
                         ui.notify(
@@ -2881,9 +2904,10 @@ def render_account_panel():
                         "EXCHANGE": str(ex_in.value or "NSE"),
                         "TIMEFRAME_MIN": str(int(tf_in.value or 5)),
                     }
-                    if api_v:   updates["GROWW_API_KEY"]      = api_v
-                    if totp_v:  updates["GROWW_TOTP_SECRET"]  = totp_v
-                    if token_v: updates["GROWW_ACCESS_TOKEN"] = token_v
+                    if api_v:    updates["GROWW_API_KEY"]      = api_v
+                    if totp_v:   updates["GROWW_TOTP_SECRET"]  = totp_v
+                    if token_v:  updates["GROWW_ACCESS_TOKEN"] = token_v
+                    if secret_v: updates["GROWW_API_SECRET"]   = secret_v
 
                     # If user gave us TOTP, clear the stale access token so the
                     # auth cascade actually tries the TOTP path next.
@@ -2902,6 +2926,7 @@ def render_account_panel():
                         totp_secret=totp_v if totp_v else None,
                         access_token=(token_v if token_v else
                                        ("" if (totp_v and not token_v) else None)),
+                        api_secret=secret_v if secret_v else None,
                     )
 
                     # Step 3: actually try to connect with new creds
